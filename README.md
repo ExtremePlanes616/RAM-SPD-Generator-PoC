@@ -21,3 +21,5 @@ Usage:
 - Run `python ram_spd_generator.py`
 - Choose a template or set CPU, rank, capacity, speed, and module type
 - Click `Generate SPD Bytes` and then `Save SPD File` to write a 256-byte binary SPD file
+
+Important: If you are using a modern Python environment, PEP 668 can prevent the project from running when your interpreter is managed by a system package manager or an isolated environment without an active virtual environment. This project is intended to be run from a normal Python installation or a dedicated virtual environment, not directly from a system-managed runtime. If you are on Linux, create a venv with `python -m venv .venv` and activate it first, or use a VM to avoid PEP 668 environment restrictions.

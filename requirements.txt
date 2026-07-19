@@ -1,0 +1,3 @@
+# No external Python packages are required for this project.
+# The GUI uses tkinter, which is included in the Python standard library.
+# On Linux, install the system tkinter package if it is not already available (for example, python3-tk).
