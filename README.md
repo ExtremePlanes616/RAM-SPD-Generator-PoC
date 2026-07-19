@@ -23,6 +23,9 @@ A: Modern RAM controllers are integrated into CPUs, so this setting expresses th
 Q: Can I use this to create ECC memory for non-ECC modules?
 A: No. Do not attempt to convert non-ECC memory into ECC memory with this tool. ECC requires a valid ECC-capable module and supporting hardware. Use the ECC templates only when you already have an ECC-capable module.
 
+Q: Can I use this to make a GDDR5 or GDDR6X module?
+A: No. This project is designed around standard DDR3/DDR4/DDR5 SPD conventions for system memory modules, not graphics memory. GDDR5/GDDR6X use different signaling, timing, and configuration tables, and they do not follow standard JEDEC SPD layouts used by regular desktop/server RAM. Trying to model GDDR memory here would be inaccurate and is outside the scope of this tool.
+
 Usage:
 - Run `python ram_spd_generator.py`
 - Choose a template or set CPU, rank, capacity, speed, module type, and CPU microarchitecture
