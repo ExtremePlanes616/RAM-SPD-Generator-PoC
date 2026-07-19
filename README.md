@@ -16,3 +16,8 @@ Q: Why a gui?
 A: Because a gui is a good thing for this
 Q: This is good, and will memory companies take it?
 A: Yeah, they will have a good chance of taking this project and asborbing it, but the AGPL3 can stop illegal attempts at that
+
+Usage:
+- Run `python ram_spd_generator.py`
+- Choose a template or set CPU, rank, capacity, speed, and module type
+- Click `Generate SPD Bytes` and then `Save SPD File` to write a 256-byte binary SPD file
