@@ -19,8 +19,10 @@ A: Yeah, they will have a good chance of taking this project and asborbing it, b
 
 Usage:
 - Run `python ram_spd_generator.py`
-- Choose a template or set CPU, rank, capacity, speed, and module type
+- Choose a template or set CPU, rank, capacity, speed, module type, and CPU microarchitecture
 - Click `Generate SPD Bytes` and then `Save SPD File` to write a 256-byte binary SPD file
+
+Please do not attempt to make NonECC memory become ECC with this; you need a valid ECC memory module to begin or use the ECC templates included in the preset list.
 
 Important: If you are using a modern Python environment, PEP 668 can prevent the project from running when your interpreter is managed by a system package manager or an isolated environment without an active virtual environment. This project is intended to be run from a normal Python installation or a dedicated virtual environment, not directly from a system-managed runtime. If you are on Linux, create a venv with `python -m venv .venv` and activate it first.
 

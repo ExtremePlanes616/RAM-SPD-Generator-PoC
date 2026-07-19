@@ -9,6 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 class SpdTemplate:
     name: str
     cpu: str
+    cpu_microarch: str
     h_rank: str
     r_rank: str
     speed_mts: int
@@ -21,6 +22,7 @@ DEFAULT_TEMPLATES = [
     SpdTemplate(
         name="16GB Dual Height Rank Double Sided DDR4-2666",
         cpu="Intel",
+        cpu_microarch="Intel Sandy Bridge",
         h_rank="Dual Height",
         r_rank="Dual Rank",
         speed_mts=2666,
@@ -31,6 +33,7 @@ DEFAULT_TEMPLATES = [
     SpdTemplate(
         name="8GB Single Height Rank Single Sided DDR4-2400",
         cpu="AMD",
+        cpu_microarch="AMD Zen",
         h_rank="Single Height",
         r_rank="Single Rank",
         speed_mts=2400,
@@ -41,6 +44,7 @@ DEFAULT_TEMPLATES = [
     SpdTemplate(
         name="32GB Dual Height Rank Double Sided DDR4-3200",
         cpu="Generic",
+        cpu_microarch="Unknown",
         h_rank="Dual Height",
         r_rank="Dual Rank",
         speed_mts=3200,
@@ -48,9 +52,69 @@ DEFAULT_TEMPLATES = [
         side="Double Sided",
         module_type="DDR4",
     ),
+    SpdTemplate(
+        name="8GB Dual Rank ECC DDR4-2666",
+        cpu="Intel",
+        cpu_microarch="Intel Haswell",
+        h_rank="Dual Height",
+        r_rank="Dual Rank",
+        speed_mts=2666,
+        capacity_gb=8,
+        side="Double Sided",
+        module_type="DDR4",
+    ),
+    SpdTemplate(
+        name="16GB Quad Rank ECC DDR4-3200",
+        cpu="AMD",
+        cpu_microarch="AMD Zen 2",
+        h_rank="Tall Height",
+        r_rank="Quad Rank",
+        speed_mts=3200,
+        capacity_gb=16,
+        side="Double Sided",
+        module_type="DDR4",
+    ),
 ]
 
 CPU_OPTIONS = ["Intel", "AMD", "Generic", "Mobile"]
+CPU_MICROARCH_OPTIONS = [
+    "Unknown",
+    "Intel NetBurst",
+    "Intel Core",
+    "Intel Penryn",
+    "Intel Nehalem",
+    "Intel Westmere",
+    "Intel Sandy Bridge",
+    "Intel Ivy Bridge",
+    "Intel Haswell",
+    "Intel Broadwell",
+    "Intel Skylake",
+    "Intel Kaby Lake",
+    "Intel Coffee Lake",
+    "Intel Comet Lake",
+    "Intel Ice Lake",
+    "Intel Tiger Lake",
+    "Intel Alder Lake",
+    "Intel Raptor Lake",
+    "Intel Meteor Lake",
+    "Intel Lunar Lake",
+    "Intel Sapphire Rapids",
+    "AMD K8",
+    "AMD K10",
+    "AMD Bulldozer",
+    "AMD Piledriver",
+    "AMD Steamroller",
+    "AMD Excavator",
+    "AMD Zen",
+    "AMD Zen+",
+    "AMD Zen 2",
+    "AMD Zen 3",
+    "AMD Zen 3+",
+    "AMD Zen 4",
+    "AMD Zen 4c",
+    "AMD Zen 5",
+    "AMD Zen 5c",
+]
 H_RANK_OPTIONS = ["Single Height", "Dual Height", "Tall Height"]
 R_RANK_OPTIONS = ["Single Rank", "Dual Rank", "Quad Rank"]
 MODULE_SIDE_OPTIONS = ["Single Sided", "Double Sided"]
@@ -72,6 +136,7 @@ def crc16_ccitt(data: bytes, poly: int = 0x1021, init_value: int = 0xFFFF) -> in
 def build_spd_bytes(
     module_type: str,
     cpu_type: str,
+    cpu_microarch: str,
     h_rank: str,
     r_rank: str,
     capacity_gb: int,
@@ -103,6 +168,9 @@ def build_spd_bytes(
     height_map = {"Single Height": 0x00, "Dual Height": 0x10, "Tall Height": 0x20}
     spd[13] = height_map.get(h_rank, 0x00)
 
+    # Add CPU microarchitecture as a simple code placeholder
+    spd[14] = len(cpu_microarch) & 0xFF
+
     # Capacity and speed fields using simple SPD rules
     spd[8] = min(max(capacity_gb // 2, 1), 0x1F)  # Module density approximation
     spd[9] = speed_mts // 100  # simplified speed code
@@ -110,7 +178,7 @@ def build_spd_bytes(
 
     # Fill vendor / module labels in SPD area for user readability
     vendor_str = f"{module_type} {capacity_gb}GB {speed_mts}MT/s"
-    label = f"{cpu_type} {h_rank} {r_rank} {side}"
+    label = f"{cpu_type} ({cpu_microarch}) {h_rank} {r_rank} {side}"
     vendor_text = (vendor_str + " " + label).encode("ascii", errors="replace")[:32]
     spd[48:48 + len(vendor_text)] = vendor_text
 
@@ -129,6 +197,7 @@ def build_spd_bytes(
 
 def build_pcb_svg(
     module_type: str,
+    cpu_microarch: str,
     side: str,
     h_rank: str,
     r_rank: str,
@@ -169,7 +238,7 @@ def build_pcb_svg(
         pad_y = board_y + board_h - 10
         pads.append((pad_x, pad_y))
 
-    label = f"{module_type} {capacity_gb}GB {speed_mts}MT/s | {h_rank} | {r_rank} | {side}"
+    label = f"{module_type} {capacity_gb}GB {speed_mts}MT/s | {cpu_microarch} | {h_rank} | {r_rank} | {side}"
 
     svg = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -199,6 +268,7 @@ def build_pcb_svg(
 
 def build_pcb_gerber(
     module_type: str,
+    cpu_microarch: str,
     side: str,
     h_rank: str,
     r_rank: str,
@@ -257,6 +327,7 @@ class SpdGeneratorApp:
 
         self.template_var = tk.StringVar(value=DEFAULT_TEMPLATES[0].name)
         self.cpu_var = tk.StringVar(value=CPU_OPTIONS[0])
+        self.cpu_arch_var = tk.StringVar(value=DEFAULT_TEMPLATES[0].cpu_microarch)
         self.h_rank_var = tk.StringVar(value=H_RANK_OPTIONS[0])
         self.r_rank_var = tk.StringVar(value=R_RANK_OPTIONS[0])
         self.speed_var = tk.IntVar(value=2666)
@@ -287,6 +358,9 @@ class SpdGeneratorApp:
 
         tk.Label(frame, text="CPU Memory Controller:").grid(row=1, column=0, sticky="w", pady=(12, 0))
         ttk.Combobox(frame, values=CPU_OPTIONS, textvariable=self.cpu_var, state="readonly").grid(row=1, column=1, sticky="w", pady=(12, 0))
+
+        tk.Label(frame, text="CPU Microarchitecture:").grid(row=1, column=2, sticky="w", pady=(12, 0))
+        ttk.Combobox(frame, values=CPU_MICROARCH_OPTIONS, textvariable=self.cpu_arch_var, state="readonly", width=30).grid(row=1, column=3, sticky="w", pady=(12, 0))
 
         tk.Label(frame, text="H Rank (Height):").grid(row=2, column=0, sticky="w", pady=(8, 0))
         ttk.Combobox(frame, values=H_RANK_OPTIONS, textvariable=self.h_rank_var, state="readonly").grid(row=2, column=1, sticky="w", pady=(8, 0))
@@ -326,6 +400,7 @@ class SpdGeneratorApp:
 
     def _load_template(self, template: SpdTemplate) -> None:
         self.cpu_var.set(template.cpu)
+        self.cpu_arch_var.set(template.cpu_microarch)
         self.h_rank_var.set(template.h_rank)
         self.r_rank_var.set(template.r_rank)
         self.speed_var.set(template.speed_mts)
@@ -347,6 +422,7 @@ class SpdGeneratorApp:
             self.spd_bytes = build_spd_bytes(
                 module_type=self.module_type_var.get(),
                 cpu_type=self.cpu_var.get(),
+                cpu_microarch=self.cpu_arch_var.get(),
                 h_rank=self.h_rank_var.get(),
                 r_rank=self.r_rank_var.get(),
                 capacity_gb=int(self.capacity_var.get()),
@@ -385,6 +461,7 @@ class SpdGeneratorApp:
         self.generate_spd()
         self.pcb_svg = build_pcb_svg(
             module_type=self.module_type_var.get(),
+            cpu_microarch=self.cpu_arch_var.get(),
             side=self.side_var.get(),
             h_rank=self.h_rank_var.get(),
             r_rank=self.r_rank_var.get(),
@@ -393,6 +470,7 @@ class SpdGeneratorApp:
         )
         self.pcb_gerber = build_pcb_gerber(
             module_type=self.module_type_var.get(),
+            cpu_microarch=self.cpu_arch_var.get(),
             side=self.side_var.get(),
             h_rank=self.h_rank_var.get(),
             r_rank=self.r_rank_var.get(),
